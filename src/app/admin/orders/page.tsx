@@ -2,7 +2,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Eye, MoreHorizontal, CheckCircle2, Clock, XCircle, Truck, AlertCircle, Loader2, X, MapPin, User as UserIcon, Package, DollarSign } from "lucide-react";
+import { Search, Eye, MoreHorizontal, CheckCircle2, Clock, XCircle, Truck, AlertCircle, Loader2, X, MapPin, User as UserIcon, Package, DollarSign, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { CustomSelect, SelectOption } from "@/components/common/CustomSelect";
 import { PriceDisplay } from "@/components/common/PriceDisplay";
@@ -31,15 +31,27 @@ export default function AdminOrders() {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [filterStatus, setFilterStatus] = useState("all");
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
     const [selectedOrder, setSelectedOrder] = useState<any>(null);
+    
 
     const fetchOrders = async () => {
         try {
             const res = await fetch('/api/orders');
             const data = await res.json();
-            setOrders(data);
+            if (Array.isArray(data)) {
+                setOrders(data);
+            } else {
+                console.error("API Error Response:", data);
+                setOrders([]);
+                if (data.error) {
+                    alerts.error("ERROR", data.error);
+                }
+            }
         } catch (error) {
             console.error("Failed to fetch orders:", error);
+            setOrders([]);
         } finally {
             setLoading(false);
         }
@@ -48,6 +60,10 @@ export default function AdminOrders() {
     useEffect(() => {
         fetchOrders();
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, filterStatus]);
 
     const handleStatusUpdate = async (orderId: string, newStatus: string) => {
         try {
@@ -106,7 +122,7 @@ export default function AdminOrders() {
         }
     };
 
-    const filteredOrders = orders.filter(order => {
+    const filteredOrders = (Array.isArray(orders) ? orders : []).filter(order => {
         const matchesSearch =
             order.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             order.shippingFirstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -115,6 +131,12 @@ export default function AdminOrders() {
         const matchesStatus = filterStatus === "all" || order.status === filterStatus;
         return matchesSearch && matchesStatus;
     });
+
+    const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+    const paginatedOrders = filteredOrders.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     return (
         <>
@@ -175,7 +197,7 @@ export default function AdminOrders() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-surface-100">
-                                {filteredOrders.map((order, i) => (
+                                {paginatedOrders.map((order, i) => (
                                     <motion.tr
                                         key={order.id}
                                         initial={{ opacity: 0, scale: 0.98 }}
@@ -244,12 +266,54 @@ export default function AdminOrders() {
                         </table>
                     )}
                 </div>
+
+                {/* Pagination */}
+                {!loading && totalPages > 1 && (
+                    <div className="p-6 bg-surface-50/50 border-t border-surface-100 flex flex-col sm:flex-row items-center justify-between gap-4 font-outfit">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-surface-400">
+                            Showing <span className="text-surface-950 font-black">{paginatedOrders.length}</span> of <span className="text-surface-950 font-black">{filteredOrders.length}</span> ledger entries
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                disabled={currentPage === 1}
+                                className="p-2 bg-white border border-surface-200 rounded-xl text-surface-400 hover:text-brand-600 hover:border-brand-600 disabled:opacity-50 disabled:hover:text-surface-400 disabled:hover:border-surface-200 transition-all shadow-sm"
+                            >
+                                <ChevronLeft size={18} />
+                            </button>
+                            
+                            <div className="flex items-center gap-1.5 focus-within:outline-none">
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                                    <button
+                                        key={page}
+                                        onClick={() => setCurrentPage(page)}
+                                        className={`w-9 h-9 rounded-xl text-[10px] font-black transition-all ${
+                                            currentPage === page
+                                                ? "bg-brand-600 text-white shadow-lg shadow-brand-600/20"
+                                                : "bg-white border border-surface-200 text-surface-400 hover:border-brand-600 hover:text-brand-600"
+                                        }`}
+                                    >
+                                        {page}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                disabled={currentPage === totalPages}
+                                className="p-2 bg-white border border-surface-200 rounded-xl text-surface-400 hover:text-brand-600 hover:border-brand-600 disabled:opacity-50 disabled:hover:text-surface-400 disabled:hover:border-surface-200 transition-all shadow-sm"
+                            >
+                                <ChevronRight size={18} />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
             </div>
 
             <AnimatePresence>
                 {selectedOrder && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8 print:p-0 print:static print:z-auto">
+                    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-8 print:p-0 print:static print:z-auto">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -329,7 +393,7 @@ export default function AdminOrders() {
                                             <div className="space-y-3">
                                                 {selectedOrder.orderItems.map((item: any) => (
                                                     <div key={item.id} className="flex items-center gap-4 p-4 bg-white border border-surface-100 rounded-2xl group hover:border-brand-200 transition-colors">
-                                                        <div className="w-14 h-14 bg-surface-50 rounded-xl border border-surface-200 overflow-hidden flex-shrink-0 flex items-center justify-center p-1">
+                                                        <div className="w-14 h-14 bg-surface-50 rounded-xl border border-surface-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
                                                             <img src={item.product?.image} alt="" className="w-full h-full object-contain rounded-lg shadow-sm" />
                                                         </div>
                                                         <div className="flex-1 min-w-0">

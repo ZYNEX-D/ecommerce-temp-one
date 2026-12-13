@@ -12,6 +12,16 @@ interface SettingsState {
     storeName: string;
     currency: Currency;
     availableCurrencies: Currency[];
+    payhereEnabled: boolean;
+    bankEnabled: boolean;
+    codEnabled: boolean;
+    bankName: string;
+    bankAccount: string;
+    bankBranch: string;
+    codTerms: string;
+    deliveryTerms: string;
+    deliveryBaseFee: number;
+    deliveryExtraFee: number;
     setCurrency: (code: string) => void;
     updateRate: (code: string, newRate: number) => void;
     syncSettings: () => Promise<void>;
@@ -20,14 +30,24 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
     persist(
         (set, get) => ({
-            storeName: 'Apex Auto Parts',
-            currency: { code: 'USD', symbol: '$', rate: 1 },
+            storeName: 'VibeZ',
+            currency: { code: 'LKR', symbol: 'Rs.', rate: 1 },
             availableCurrencies: [
-                { code: 'USD', symbol: '$', rate: 1 },
-                { code: 'LKR', symbol: 'Rs.', rate: 300 },
+                { code: 'LKR', symbol: 'Rs.', rate: 1 },
+                { code: 'USD', symbol: '$', rate: 0.0033 },
                 { code: 'EUR', symbol: '€', rate: 0.92 },
                 { code: 'GBP', symbol: '£', rate: 0.79 },
             ],
+            payhereEnabled: true,
+            bankEnabled: true,
+            codEnabled: true,
+            bankName: '',
+            bankAccount: '',
+            bankBranch: '',
+            codTerms: '',
+            deliveryTerms: '',
+            deliveryBaseFee: 400,
+            deliveryExtraFee: 100,
             setCurrency: (code) => set((state) => {
                 const newCurrency = state.availableCurrencies.find(c => c.code === code);
                 return newCurrency ? { currency: newCurrency } : state;
@@ -50,8 +70,18 @@ export const useSettingsStore = create<SettingsState>()(
                             currency: {
                                 code: data.currencyCode,
                                 symbol: data.currencySymbol,
-                                rate: 1 // For now, we assume the DB currency is the base
-                            }
+                                rate: 1 
+                            },
+                            payhereEnabled: data.payhereEnabled,
+                            bankEnabled: data.bankEnabled,
+                            codEnabled: data.codEnabled,
+                            bankName: data.bankName || '',
+                            bankAccount: data.bankAccount || '',
+                            bankBranch: data.bankBranch || '',
+                            codTerms: data.codTerms || '',
+                            deliveryTerms: data.deliveryTerms || '',
+                            deliveryBaseFee: data.deliveryBaseFee || 400,
+                            deliveryExtraFee: data.deliveryExtraFee || 100,
                         });
                     }
                 } catch (error) {

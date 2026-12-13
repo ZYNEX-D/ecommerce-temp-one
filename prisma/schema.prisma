@@ -24,8 +24,8 @@ model Category {
   slug            String    @unique
   description     String?   @db.Text
   image           String?   @db.Text
-  metaTitle       String?
-  metaDescription String?
+  metaTitle       String?   @db.Text
+  metaDescription String?   @db.Text
   products        Product[]
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -40,12 +40,17 @@ model Product {
   image           String      @db.Text
   sku             String?     @unique
   stock           Int         @default(0)
-  metaTitle       String?
-  metaDescription String?
+  weight          Float       @default(0)
+  metaTitle       String?     @db.Text
+  metaDescription String?     @db.Text
   warranty        String?
+  hasWarranty     Boolean     @default(true)
   delivery        String?
+  hasDelivery     Boolean     @default(true)
   returns         String?
+  hasReturns      Boolean     @default(true)
   terms           String?     @db.Text
+  tags            String?     @db.Text
   categoryId      String
   category        Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   orderItems      OrderItem[]
@@ -59,6 +64,7 @@ model Order {
   user            User?       @relation(fields: [userId], references: [id])
   status          String      @default("PENDING")
   total           Float
+  shippingFee     Float       @default(0)
   shippingFirstName String
   shippingLastName  String
   shippingAddress String
@@ -84,9 +90,36 @@ model OrderItem {
 }
 
 model Settings {
-  id            String   @id @default("global")
-  currencyCode  String   @default("USD")
-  currencySymbol String   @default("$")
-  storeName     String   @default("Apex Auto Parts")
-  updatedAt     DateTime @updatedAt
+  id              String   @id @default("global")
+  currencyCode    String   @default("USD")
+  currencySymbol  String   @default("$")
+  storeName       String   @default("Apex Auto Parts")
+  payhereEnabled  Boolean  @default(true)
+  bankEnabled     Boolean  @default(true)
+  codEnabled      Boolean  @default(true)
+  bankName        String   @default("")
+  bankAccount     String   @default("")
+  bankBranch      String   @default("")
+  codTerms        String?  @db.Text
+  deliveryTerms   String?  @db.Text
+  deliveryBaseFee Float    @default(400)
+  deliveryExtraFee Float   @default(100)
+  updatedAt       DateTime @updatedAt
+}
+
+model Article {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  content         String   @db.Text
+  excerpt         String   @db.Text
+  image           String   @db.Text
+  published       Boolean  @default(false)
+  readingTime     Int      @default(5)
+  authorName      String   @default("VibeZ Team")
+  metaTitle       String?  @db.Text
+  metaDescription String?  @db.Text
+  tags            String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

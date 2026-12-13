@@ -13,43 +13,66 @@ const m = motion as any;
 interface ProductCardProps {
     product: any;
     index: number;
+    small?: boolean;
 }
 
-export function ProductCard({ product, index }: ProductCardProps) {
+export function ProductCard({ product, index, small = false }: ProductCardProps) {
     const addItem = useCartStore((state) => state.addItem);
+
+    if (small) {
+        return (
+            <m.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, delay: index * 0.02 }}
+                className="vibez-card group p-2 flex flex-col bg-white border border-surface-200"
+            >
+                <Link href={`/products/${product.slug}`} className="relative aspect-square overflow-hidden bg-surface-50 rounded-xl block mb-3">
+                    <Image
+                        src={product.image}
+                        alt={product.name}
+                        fill
+                        className="object-contain p-4 scale-100 group-hover:scale-110 transition-transform duration-500"
+                    />
+                </Link>
+                <div className="px-2 pb-2 flex-1 flex flex-col">
+                    <Link href={`/products/${product.slug}`}>
+                        <h3 className="text-[10px] font-black text-surface-950 mb-1 line-clamp-2 uppercase tracking-tight group-hover:text-brand-600 transition-colors">
+                            {product.name}
+                        </h3>
+                    </Link>
+                    <div className="mt-auto flex justify-between items-end pt-2">
+                        <PriceDisplay amount={product.price} className="text-xs font-black text-surface-950" />
+                        <button
+                            onClick={(e) => {
+                                e.preventDefault();
+                                addItem(product);
+                                alerts.toast(`${product.name} ADDED!`);
+                            }}
+                            className="w-7 h-7 bg-surface-100 hover:bg-brand-600 text-surface-950 hover:text-white rounded-lg flex items-center justify-center transition-colors shadow-sm"
+                        >
+                            <ShoppingCart size={12} />
+                        </button>
+                    </div>
+                </div>
+            </m.div>
+        );
+    }
 
     return (
         <m.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: index * 0.05 }}
-            className="group relative flex flex-col bg-white rounded-xl border border-surface-100 hover:border-brand-600 hover:shadow-[0_20px_50px_rgba(220,38,38,0.1)] transition-all duration-700 overflow-hidden"
+            className="vibez-card group"
         >
-            {/* Header / Badges */}
-            <div className="absolute top-6 left-6 right-6 z-20 flex justify-between items-start pointer-events-none">
-                <div className="flex flex-col gap-2">
-                    <span className="bg-surface-950/90 backdrop-blur-md text-white px-4 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-[0.2em] shadow-xl border border-white/10 flex items-center gap-2">
-                        <Activity size={10} className="text-brand-500" />
-                        {product.category?.name || "Premium Component"}
-                    </span>
-                    {product.stock > 0 && product.stock <= 5 && (
-                        <span className="bg-orange-500 text-white px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg">
-                            Critical Stock: {product.stock}
-                        </span>
-                    )}
-                </div>
-                <div className="bg-white/90 backdrop-blur-md text-surface-950 p-2 rounded-xl border border-surface-200 shadow-xl group-hover:bg-brand-600 group-hover:text-white transition-colors duration-500">
-                    <Zap size={14} className={product.stock > 0 ? "text-brand-600 group-hover:text-white" : "text-surface-300"} />
-                </div>
-            </div>
-
             {/* Image Container */}
-            <Link 
-                href={`/products/${product.slug}`} 
-                className="relative h-96 overflow-hidden bg-surface-50 flex items-center justify-center p-12"
+            <Link
+                href={`/products/${product.slug}`}
+                className="relative h-96 overflow-hidden bg-surface-50 flex items-center justify-center p-8"
             >
                 <m.div
-                    whileHover={{ scale: 1.1, rotate: 2 }}
+                    whileHover={{ scale: 1.05 }}
                     transition={{ type: "spring", stiffness: 300, damping: 20 }}
                     className="relative w-full h-full"
                 >
@@ -57,62 +80,73 @@ export function ProductCard({ product, index }: ProductCardProps) {
                         src={product.image}
                         alt={product.name}
                         fill
-                        className="object-contain drop-shadow-2xl grayscale-[0.2] group-hover:grayscale-0 transition-all duration-500"
+                        className="object-contain drop-shadow-2xl transition-all duration-500"
                     />
                 </m.div>
-                
+
                 {/* Overlay with Quick View hint */}
                 <div className="absolute inset-0 bg-brand-600/0 group-hover:bg-brand-600/5 transition-all duration-700 pointer-events-none" />
             </Link>
 
             {/* Content */}
             <div className="p-10 flex flex-col flex-1 relative bg-white">
-                <div className="mb-4">
-                    <span className="text-[8px] font-black text-surface-300 uppercase tracking-[0.3em] mb-1 block leading-none">
-                        APEX-SPEC-{product.sku || "UNKN"}
+                <div className="flex flex-wrap gap-2 mb-4">
+                    <span className="bg-brand-600 text-white px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest shadow-sm">
+                        {product.category?.name || "Official VibeZ"}
                     </span>
-                    <h2 className="text-2xl font-black text-surface-950 uppercase tracking-tight group-hover:text-brand-600 transition-colors line-clamp-2 leading-[1.1]">
-                        {product.name}
-                    </h2>
+                    {product.tags && product.tags.split(',').map((tag: string) => (
+                        <span key={tag} className="bg-surface-100 hidden sm:block text-surface-600 px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest border border-surface-200">
+                            {tag.trim()}
+                        </span>
+                    ))}
+                    {product.stock > 0 && product.stock <= 5 && (
+                        <span className="bg-orange-500 text-white px-3 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest shadow-sm">
+                            Last {product.stock} Left!
+                        </span>
+                    )}
                 </div>
 
-                <p className="text-surface-400 font-medium text-xs mb-10 line-clamp-2 leading-relaxed tracking-wide">
+                <div className="mb-4">
+                    <span className="text-[8px] font-black text-surface-300 uppercase tracking-[0.3em] mb-1 block leading-none">
+                        VIBE-ID-{product.sku || "UNKN"}
+                    </span>
+                    <Link href={`/products/${product.slug}`}>
+                        <h2 className="text-3xl font-black text-surface-950 uppercase tracking-tighter group-hover:text-brand-600 transition-colors line-clamp-2 leading-none">
+                            {product.name}
+                        </h2>
+                    </Link>
+                </div>
+
+                <p className="text-surface-400 font-medium text-xs mb-10 line-clamp-2 leading-relaxed">
                     {product.description}
                 </p>
 
                 <div className="mt-auto space-y-6">
-                    <div className="flex items-end justify-between">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6">
                         <div className="flex flex-col">
-                            <span className="text-[8px] font-black text-surface-300 uppercase tracking-[0.2em] mb-1">MSRP-VALUATION</span>
-                            <PriceDisplay amount={product.price} className="text-4xl font-black text-surface-950 tracking-tighter" />
+                            <span className="text-[10px] font-black text-surface-300 uppercase tracking-widest mb-1">Store Price</span>
+                            <PriceDisplay amount={product.price} className="text-3xl md:text-4xl font-black text-surface-950 tracking-tighter" />
                         </div>
-                        
+
                         <m.button
-                            whileHover={{ scale: 1.05 }}
+                            whileHover={{ scale: 1.05, y: -2 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={(e: React.MouseEvent) => {
                                 e.preventDefault();
                                 addItem(product);
-                                alerts.toast(`${product.name} SECURED`);
+                                alerts.toast(`${product.name} ADDED TO CART`);
                             }}
-                            className="w-16 h-16 bg-surface-950 hover:bg-brand-600 text-white rounded-xl flex items-center justify-center transition-all duration-500 shadow-2xl shadow-surface-950/20 active:bg-brand-700 group/btn"
+                            className="vibez-button w-full sm:w-auto"
                         >
-                            <ShoppingCart size={24} className="group-hover/btn:rotate-12 transition-transform" />
+                            <ShoppingCart size={18} />
+                            <span>Add to Cart</span>
                         </m.button>
                     </div>
-
-                    <Link 
-                        href={`/products/${product.slug}`}
-                        className="flex items-center justify-center gap-3 w-full py-4 border-2 border-surface-100 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-surface-400 hover:text-brand-600 hover:border-brand-600/20 hover:bg-surface-50 transition-all duration-300"
-                    >
-                        Detailed Specs
-                        <ArrowRight size={14} />
-                    </Link>
                 </div>
             </div>
-            
+
             {/* Decoration line */}
-            <div className="absolute bottom-0 left-0 w-full h-1 bg-surface-100 group-hover:bg-brand-600 transition-colors duration-700" />
+            {/* <div className="absolute bottom-0 left-0 w-full h-1 bg-surface-100 group-hover:bg-brand-600 transition-colors duration-700" /> */}
         </m.div>
     );
 }
